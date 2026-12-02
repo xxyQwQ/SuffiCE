@@ -1,0 +1,92 @@
+hydra:
+  searchpath:
+    - pkg://verl.trainer.config
+
+defaults:
+  - ppo_trainer
+  - _self_
+
+actor_rollout_ref:
+  rollout:
+    mode: async
+    agent:
+      num_workers: 0
+    val_kwargs:
+      do_sample: True
+
+data:
+  gen_batch_size: ${mul:${data.train_batch_size},${rllm.rejection_sample.multiplier}}
+  return_multi_modal_inputs: False
+
+rllm:
+  agent:
+    name: math_agent
+    max_steps: 20
+    trajectory_timeout: null
+    overlong_filter: False
+    agent_args: {}
+    engine_args: {}
+  env:
+    name: custom
+    env_args: {}
+  workflow:
+    use_workflow: False
+    name: baseline_workflow
+    workflow_args:
+      agent_cls: null
+      agent_args: {}
+      env_cls: null
+      env_args: {}
+      timeout: 1e6
+      gamma: 0.0 # no discounting
+      reward_bonus_coeff: 0.0 # no reward shaping
+    n_parallel_tasks: 256
+    retry_limit: 3
+  disable_thinking: False
+  accumulate_reasoning: False
+  mask_truncated_samples: False
+  filter_token_mismatch: True
+  # Row representation and score selection for group-based estimators.
+  # GAE always reads credits and connects rows by trajectory UID and row order;
+  # False is recommended for cumulative context to avoid repeated long prompts.
+  # False: the trajectory return, grouped by task (`trajectory_ids`).
+  # True:  each step's own `Step.reward`, grouped by the step's semantic role
+  #        (`step_ids` = `{task_id}_{name}_{group}`) -- one batch row per step.
+  # It does not choose the estimator; that is `algorithm.adv_estimator`. Must be
+  # False under `adv_estimator=sarl`, which scores from per-step credit spans.
+  stepwise_reward: False
+  compact_filtering:
+    enable: False
+    mask_max_prompt_length_exceeded: True
+    mask_max_response_length_exceeded: True
+    mask_env_done: False
+    mask_max_turns_exceeded: True
+    mask_timeout: True
+    mask_unknown: False
+    mask_error: True
+  rejection_sample:
+    enable: False
+    multiplier: 1
+  distill:
+    enable: False
+    shared_tokenizer: False
+    teacher_rollout_args:
+      model: "default"
+      base_url: "http://localhost:8000/v1"
+      api_key: "EMPTY"
+      max_prompt_length: 32768
+  sdk:
+    store:
+      path: ${rllm_home:}/traces.db
+    processing:
+      groupby_key: null
+      traj_name_key: null
+    proxy:
+      host: 127.0.0.1
+      port: 4000
+      mode: subprocess  # external | subprocess
+      admin_token: my-shared-secret
+
+trainer:
+  log_episodes: false
+  episode_log_dir: logs/${trainer.project_name}/${trainer.experiment_name}
