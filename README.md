@@ -18,8 +18,8 @@ Integrating context compaction techniques into agentic reinforcement learning (R
 
 In this work, we present **Suffi**x-**C**ompatibility **E**stimation (**SuffiCE**), a method that densifies supervision for policy-generated summaries without additional supervision or environment interaction:
 
-- **Deferred summarization** postpones applying a generated summary by $L$ turns so that the agent continues acting on the original (raw) context, yielding reference actions that are independent of the summary.
-- **Compatibility scoring** compares the log-likelihoods of those reference actions under the compacted context versus the original context, providing a local quality reward for the summary alongside a token-budget penalty.
+- **Deferred summarization** postpones applying a generated summary by several turns so that the agent continues acting on the raw context, yielding reference actions that are independent of the summary.
+- **Compatibility scoring** compares the log-likelihoods of those reference actions under the compacted context versus the raw context, providing a local quality reward for the summary alongside a token-budget penalty.
 
 Experiments across various benchmarks and backbones show that SuffiCE outperforms all baselines, overcoming the cold-start problem to learn a distinct summarization pattern.
 
